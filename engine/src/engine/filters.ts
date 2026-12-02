@@ -5,17 +5,22 @@ import {
   svgUrl,
 } from '../theme/tokens';
 import { svgEl, round2 } from './svgUtils';
+import type { AnimationStyleId } from './schema';
 
 export interface FilterRenderOptions {
-  /** Quantized line-boil seed (1..6, updated at 6 FPS via clock.ts) */
+  /** Quantized line-boil seed (1..6, updated at scene FPS via clock.ts) */
   seed: number;
-  /** Toggle Layer 2 (#crayon-stroke / #crayon-outline displacement) for pipeline inspector */
+  /** Optional stepped frame index for per-frame animated 35mm celluloid film grain */
+  frameIndex?: number;
+  /** Toggle Layer 2 (#crayon-stroke / #crayon-outline or #xerox-ink) for pipeline inspector */
   enableCrayonFilter?: boolean;
-  /** Toggle Layer 3 (cold-press paper grain & fleck mask) for pipeline inspector */
+  /** Toggle Layer 3 (cold-press paper grain or 35mm film grain composite) for pipeline inspector */
   enablePaperTexture?: boolean;
   /** Enable Vibrant Crayon Mode (boosted saturation, contrast, and luminous paper tooth) */
   vibrant?: boolean;
-  /** Additional dynamic <mask> definitions (e.g., stop-motion progressive fill masks) */
+  /** Animation rendering style ('crayon' default, or 'classic_cel') */
+  artStyle?: AnimationStyleId;
+  /** Additional dynamic <mask> / <gradient> definitions */
   extraDefs?: string[];
 }
 
@@ -546,14 +551,422 @@ export function renderEngineDefs(options: FilterRenderOptions): string {
   );
 
   const vibrant = options.vibrant ?? false;
+  const artStyle: AnimationStyleId = options.artStyle ?? 'crayon';
+  const extra = options.extraDefs ?? [];
+
+  if (artStyle === 'classic_cel') {
+    const celF = TOKENS.classicCel.filters;
+    const celIds = celF.ids;
+    const celColors = TOKENS.classicCel.colors;
+    const xeroxScale = enableCrayon ? celF.xerox.displacementScale : 0;
+    const xeroxGritScale = enableCrayon ? celF.xerox.gritScale : 0;
+    const gouacheScale = enableCrayon ? celF.gouache.displacementScale : 0;
+    const gouacheBlur = enableCrayon ? celF.gouache.softBlurStdDev : 0;
+    const xeroxSeed = seed;
+    const grainSeed =
+      (options.frameIndex !== undefined ? Math.max(1, options.frameIndex + 1) : seed) + 30;
+
+    // Dual-pass raw electrostatic Xerox graphite toner ink on acetate (#xerox-ink):
+    // Pass 1 = medium hand-drawn wobble, Pass 2 = fine graphite toner paper-grit,
+    // both cycling organically with the stepped animation clock for subtle living line boil.
+    const xeroxInkFilter = svgEl(
+      'filter',
+      {
+        id: celIds.xeroxInk,
+        x: '-6%',
+        y: '-6%',
+        width: '112%',
+        height: '112%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feTurbulence', {
+          type: 'fractalNoise',
+          baseFrequency: celF.xerox.baseFrequency,
+          numOctaves: celF.xerox.numOctaves,
+          seed: xeroxSeed,
+          result: 'xeroxWobble',
+        }),
+        svgEl('feDisplacementMap', {
+          in: 'SourceGraphic',
+          in2: 'xeroxWobble',
+          scale: round2(xeroxScale),
+          xChannelSelector: 'R',
+          yChannelSelector: 'G',
+          result: 'xeroxWobbled',
+        }),
+        svgEl('feTurbulence', {
+          type: 'fractalNoise',
+          baseFrequency: celF.xerox.gritFrequency,
+          numOctaves: celF.xerox.gritOctaves,
+          seed: xeroxSeed + 17,
+          result: 'xeroxGrit',
+        }),
+        svgEl('feDisplacementMap', {
+          in: 'xeroxWobbled',
+          in2: 'xeroxGrit',
+          scale: round2(xeroxGritScale),
+          xChannelSelector: 'G',
+          yChannelSelector: 'B',
+          result: 'xeroxToner',
+        }),
+      ]
+    );
+
+    // Painterly watercolor / gouache brush-mottle edges + rostrum depth-of-field softness (#gouache-wash)
+    const gouacheWashFilter = svgEl(
+      'filter',
+      {
+        id: celIds.gouacheWash,
+        x: '-6%',
+        y: '-6%',
+        width: '112%',
+        height: '112%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feTurbulence', {
+          type: 'fractalNoise',
+          baseFrequency: celF.gouache.baseFrequency,
+          numOctaves: celF.gouache.numOctaves,
+          seed: 7,
+          result: 'washNoise',
+        }),
+        svgEl('feDisplacementMap', {
+          in: 'SourceGraphic',
+          in2: 'washNoise',
+          scale: round2(gouacheScale),
+          xChannelSelector: 'R',
+          yChannelSelector: 'G',
+          result: 'washDisplaced',
+        }),
+        svgEl('feGaussianBlur', {
+          in: 'washDisplaced',
+          stdDeviation: round2(gouacheBlur),
+          result: 'gouacheSoft',
+        }),
+      ]
+    );
+
+    // Large-scale organic wet-on-wet watercolor pigment pooling & mottled brush-wash variation
+    // across Layer 1A (#layer-1a-painted-background) so no sky, hill, lawn, or path polygon ever
+    // looks like a smooth computer fill (zero high-frequency sandpaper/TV-static noise).
+    const bgBoardTextureFilter = svgEl(
+      'filter',
+      {
+        id: celF.boardTexture.id,
+        x: '-2%',
+        y: '-2%',
+        width: '104%',
+        height: '104%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feTurbulence', {
+          type: 'fractalNoise',
+          baseFrequency: celF.boardTexture.baseFrequency,
+          numOctaves: celF.boardTexture.numOctaves,
+          seed: celF.boardTexture.seed,
+          result: 'washMottle',
+        }),
+        svgEl('feColorMatrix', {
+          in: 'washMottle',
+          type: 'matrix',
+          values:
+            '0.16 0 0 0 0.42  0.16 0 0 0 0.42  0.14 0 0 0 0.43  0 0 0 0 1',
+          result: 'pigmentCloud',
+        }),
+        svgEl('feBlend', {
+          in: 'pigmentCloud',
+          in2: 'SourceGraphic',
+          mode: 'soft-light',
+          result: 'mottledBg',
+        }),
+        svgEl('feComposite', {
+          in: 'mottledBg',
+          in2: 'SourceGraphic',
+          operator: 'in',
+        }),
+      ]
+    );
+
+    // Wet-on-wet soft cloudy watercolor wash puddles (#watercolor-wash-soft):
+    // Melts overlapping irregular paint blotches into feathered hand-painted watercolor blooms.
+    const watercolorSoftScale = enableCrayon ? celF.watercolorSoft.displacementScale : 0;
+    const watercolorSoftBlur = enableCrayon ? celF.watercolorSoft.blurStdDev : 0;
+    const watercolorWashSoftFilter = svgEl(
+      'filter',
+      {
+        id: celF.watercolorSoft.id,
+        x: '-18%',
+        y: '-18%',
+        width: '136%',
+        height: '136%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feTurbulence', {
+          type: 'fractalNoise',
+          baseFrequency: celF.watercolorSoft.baseFrequency,
+          numOctaves: celF.watercolorSoft.numOctaves,
+          seed: 13,
+          result: 'wcFlow',
+        }),
+        svgEl('feDisplacementMap', {
+          in: 'SourceGraphic',
+          in2: 'wcFlow',
+          scale: round2(watercolorSoftScale),
+          xChannelSelector: 'R',
+          yChannelSelector: 'G',
+          result: 'wcDisplaced',
+        }),
+        svgEl('feGaussianBlur', {
+          in: 'wcDisplaced',
+          stdDeviation: round2(watercolorSoftBlur),
+          result: 'wcSoft',
+        }),
+      ]
+    );
+
+    // Crisp dry-graphite pencil tooth for loose background foliage scribbles & pencil grass
+    // layered sharply on top of soft blurry watercolor washes (#pencil-bg-sketch, zero blur).
+    const pencilBgScale = enableCrayon ? celF.pencilBgSketch.displacementScale : 0;
+    const pencilBgSketchFilter = svgEl(
+      'filter',
+      {
+        id: celF.pencilBgSketch.id,
+        x: '-6%',
+        y: '-6%',
+        width: '112%',
+        height: '112%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feTurbulence', {
+          type: 'fractalNoise',
+          baseFrequency: celF.pencilBgSketch.baseFrequency,
+          numOctaves: celF.pencilBgSketch.numOctaves,
+          seed: 23,
+          result: 'pencilTooth',
+        }),
+        svgEl('feDisplacementMap', {
+          in: 'SourceGraphic',
+          in2: 'pencilTooth',
+          scale: round2(pencilBgScale),
+          xChannelSelector: 'R',
+          yChannelSelector: 'G',
+        }),
+      ]
+    );
+
+    // Subtle physical rostrum-camera hover shadow for foreground acetate cels (#cel-drop-shadow)
+    const celDropShadowFilter = svgEl(
+      'filter',
+      {
+        id: celIds.celDropShadow,
+        x: '-10%',
+        y: '-10%',
+        width: '120%',
+        height: '120%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feDropShadow', {
+          dx: celF.celDropShadow.dx,
+          dy: celF.celDropShadow.dy,
+          stdDeviation: celF.celDropShadow.stdDeviation,
+          'flood-color': celColors.contactShadow,
+          'flood-opacity': celF.celDropShadow.floodOpacity,
+        }),
+      ]
+    );
+
+    // Subtle warm 35mm optical emulsion halation for practical lights (no modern neon glow rings) (#cel-soft-glow)
+    const celSoftGlowFilter = svgEl(
+      'filter',
+      {
+        id: celIds.celSoftGlow,
+        x: '-30%',
+        y: '-30%',
+        width: '160%',
+        height: '160%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feGaussianBlur', {
+          in: 'SourceGraphic',
+          stdDeviation: 3.0,
+          result: 'haloBlur',
+        }),
+        svgEl('feColorMatrix', {
+          in: 'haloBlur',
+          type: 'matrix',
+          values:
+            '1.06 0 0 0 0.02  0 0.96 0 0 0.01  0 0 0.82 0 0  0 0 0 0.42 0',
+          result: 'warmHalation',
+        }),
+        svgEl('feMerge', {}, [
+          svgEl('feMergeNode', { in: 'warmHalation' }),
+          svgEl('feMergeNode', { in: 'SourceGraphic' }),
+        ]),
+      ]
+    );
+
+    // Warm, luminous hand-painted 1970s theatrical storybook film grade (#cel-grade)
+    // Rich analog color depth with zero muddy grey veil and zero excessive global blur.
+    const celGradeFilter = svgEl(
+      'filter',
+      {
+        id: celIds.celGrade,
+        x: '0%',
+        y: '0%',
+        width: '100%',
+        height: '100%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feColorMatrix', {
+          in: 'SourceGraphic',
+          type: 'saturate',
+          values: String(celF.celGrade.saturation),
+          result: 'eastmanSat',
+        }),
+        svgEl(
+          'feComponentTransfer',
+          {
+            in: 'eastmanSat',
+            result: 'celOut',
+          },
+          [
+            svgEl('feFuncR', { type: 'linear', slope: 1.01, intercept: 0.004 }),
+            svgEl('feFuncG', { type: 'linear', slope: 1.0, intercept: 0.002 }),
+            svgEl('feFuncB', { type: 'linear', slope: 0.97, intercept: 0.001 }),
+          ]
+        ),
+      ]
+    );
+
+    // Ultra-subtle organic 35mm celluloid film grain (zero dusty TV static) (#film-grain)
+    const filmGrainFilter = svgEl(
+      'filter',
+      {
+        id: celIds.filmGrain,
+        x: '0%',
+        y: '0%',
+        width: '100%',
+        height: '100%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feTurbulence', {
+          type: 'fractalNoise',
+          baseFrequency: celF.filmGrain.baseFrequency,
+          numOctaves: celF.filmGrain.numOctaves,
+          seed: grainSeed,
+          result: 'grain',
+        }),
+        svgEl('feColorMatrix', {
+          in: 'grain',
+          type: 'matrix',
+          values:
+            '1.12 0 0 0 -0.05  1.10 0 0 0 -0.05  1.05 0 0 0 -0.04  0 0 0 0 1',
+        }),
+      ]
+    );
+
+    // Gentle warm 35mm film-gate optical vignette (#film-vignette)
+    const filmVignetteGrad = svgEl(
+      'radialGradient',
+      {
+        id: celIds.filmVignette,
+        cx: '50%',
+        cy: '50%',
+        r: '72%',
+        fx: '50%',
+        fy: '50%',
+      },
+      [
+        svgEl('stop', { offset: '58%', 'stop-color': celColors.backdropDark, 'stop-opacity': 0 }),
+        svgEl('stop', { offset: '86%', 'stop-color': '#231B16', 'stop-opacity': 0.09 }),
+        svgEl('stop', {
+          offset: '100%',
+          'stop-color': celColors.backdropDark,
+          'stop-opacity': celF.filmGrain.vignetteEdgeOpacity,
+        }),
+      ]
+    );
+
+    // Fallback opaque flat cel patterns for any legacy crayon material referenced in a classic_cel scene
+    const fallbackCelPatterns = [
+      svgEl(
+        'pattern',
+        { id: TOKENS.patterns.markerIndigoNight, width: 16, height: 16, patternUnits: 'userSpaceOnUse' },
+        svgEl('rect', { width: 16, height: 16, fill: celColors.nightSkyMid })
+      ),
+      ...DRY_CRAYON_SPECS.map((spec) =>
+        svgEl(
+          'pattern',
+          { id: spec.id, width: 16, height: 16, patternUnits: 'userSpaceOnUse' },
+          svgEl('rect', { width: 16, height: 16, fill: spec.baseColor })
+        )
+      ),
+      renderPaperFleckPattern(),
+    ];
+
+    // Alias #crayon-stroke cleanly to Xerox scale so any fallback assets look harmonious
+    const fallbackCrayonStroke = svgEl(
+      'filter',
+      {
+        id: TOKENS.filters.ids.crayonStroke,
+        x: '-6%',
+        y: '-6%',
+        width: '112%',
+        height: '112%',
+        'color-interpolation-filters': 'sRGB',
+      },
+      [
+        svgEl('feTurbulence', {
+          type: 'fractalNoise',
+          baseFrequency: celF.xerox.baseFrequency,
+          numOctaves: celF.xerox.numOctaves,
+          seed: xeroxSeed,
+          result: 'xNoise',
+        }),
+        svgEl('feDisplacementMap', {
+          in: 'SourceGraphic',
+          in2: 'xNoise',
+          scale: round2(xeroxScale),
+          xChannelSelector: 'R',
+          yChannelSelector: 'G',
+        }),
+      ]
+    );
+
+    return svgEl('defs', {}, [
+      xeroxInkFilter,
+      gouacheWashFilter,
+      bgBoardTextureFilter,
+      watercolorWashSoftFilter,
+      pencilBgSketchFilter,
+      celDropShadowFilter,
+      celSoftGlowFilter,
+      celGradeFilter,
+      filmGrainFilter,
+      filmVignetteGrad,
+      fallbackCrayonStroke,
+      crayonOutlineFilter,
+      paperTextureFilter,
+      vibrantGradeFilter,
+      ...fallbackCelPatterns,
+      ...extra,
+    ]);
+  }
 
   const patterns = [
     renderMarkerIndigoPattern(),
     ...DRY_CRAYON_SPECS.map((spec) => renderDryCrayonPattern(spec, vibrant)),
     renderPaperFleckPattern(),
   ];
-
-  const extra = options.extraDefs ?? [];
 
   return svgEl('defs', {}, [
     crayonStrokeFilter,
@@ -629,6 +1042,54 @@ export function renderPaperCompositeLayer(
         filter: svgUrl(TOKENS.filters.ids.crayonOutline),
         opacity: 0.65,
       }),
+    ]
+  );
+}
+
+/**
+ * Generates Layer 3 for `classic_cel` mode:
+ * Authentic 35mm celluloid film grain (animated per frame via `seed`) + gentle warm
+ * film-gate optical vignette. Replaces cold-press paper multiply and deckle borders
+ * with 1970s theatrical Eastmancolor celluloid finish.
+ */
+export function renderFilmCompositeLayer(
+  width: number = TOKENS.canvas.width,
+  height: number = TOKENS.canvas.height,
+  enableFilmGrain = true,
+  seed?: number
+): string {
+  const celIds = TOKENS.classicCel.filters.ids;
+  const grainOpacity = TOKENS.classicCel.filters.filmGrain.overlayOpacity;
+
+  return svgEl(
+    'g',
+    {
+      id: 'layer-3-film-composite',
+      'data-enabled': enableFilmGrain ? 'true' : 'false',
+      'data-grain-seed': seed !== undefined ? Math.max(1, Math.floor(seed)) : undefined,
+      style: 'pointer-events: none; isolation: isolate;',
+    },
+    [
+      // 1. Gentle warm 35mm film-gate optical vignette framing the painted cel canvas
+      svgEl('rect', {
+        x: 0,
+        y: 0,
+        width,
+        height,
+        fill: svgUrl(celIds.filmVignette),
+      }),
+      // 2. Tangible organic 35mm celluloid film grain (animated per frame via #film-grain seed)
+      enableFilmGrain
+        ? svgEl('rect', {
+            x: 0,
+            y: 0,
+            width,
+            height,
+            filter: svgUrl(celIds.filmGrain),
+            style: 'mix-blend-mode: overlay;',
+            opacity: grainOpacity,
+          })
+        : '',
     ]
   );
 }

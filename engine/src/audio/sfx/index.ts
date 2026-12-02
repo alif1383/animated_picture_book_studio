@@ -19,10 +19,12 @@ import { MEDIEVAL_LUTE_SFX } from './medievalLute';
 import { GARDEN_WIND_CHIME_SFX } from './gardenWindChime';
 import { PLAYFUL_BARK_SFX } from './playfulBark';
 import { DRAGON_HICCUP_SFX } from './dragonHiccup';
+import { sleighBellSfx } from './sleighBell';
 
 export * from './types';
 export * from './shared';
 export * from '../voices';
+export { sleighBellSfx, SLEIGH_BELL_SFX } from './sleighBell';
 
 export const PROCEDURAL_SFX_MODULES: readonly ProceduralSfxModule[] = [
   LULLABY_SFX,
@@ -44,6 +46,7 @@ export const PROCEDURAL_SFX_MODULES: readonly ProceduralSfxModule[] = [
   GARDEN_WIND_CHIME_SFX,
   PLAYFUL_BARK_SFX,
   DRAGON_HICCUP_SFX,
+  sleighBellSfx,
 ] as const;
 
 export const PROCEDURAL_SFX_REGISTRY: Record<AudioCueKind, ProceduralSfxModule> = {
@@ -66,6 +69,7 @@ export const PROCEDURAL_SFX_REGISTRY: Record<AudioCueKind, ProceduralSfxModule> 
   garden_wind_chime: GARDEN_WIND_CHIME_SFX,
   playful_bark: PLAYFUL_BARK_SFX,
   dragon_hiccup: DRAGON_HICCUP_SFX,
+  sleigh_bell: sleighBellSfx,
 };
 
 export const AUDIO_CLIP_CATALOG: readonly AudioClipCatalogEntry[] = [
@@ -198,5 +202,44 @@ export const AUDIO_CLIP_CATALOG: readonly AudioClipCatalogEntry[] = [
       '3-stage comic thorn extraction SFX: taut woody-vine tug & accelerating wood-friction creak (0.00–0.44s), resonant hollow cork/tooth upward pitch-snap POP (190 -> 920 Hz, 0.45–0.62s), and sparkling D-major relief harp/chime glissando (0.64–1.48s).',
     themes: ['medieval', 'knight', 'dragon', 'comedy_pop', 'thorn_pull', 'relief', 'storybook'],
     generatorModule: 'scripts/sfx/knightHiccupsThornPop.mjs',
+  },
+  {
+    id: 'christmas-hearth-bgm',
+    filename: 'christmas-hearth-bgm.wav',
+    src: '/audio/christmas-hearth-bgm.wav',
+    title: "Barnaby's Christmas Hearth — Dynamic Victorian Holiday Score",
+    category: 'bgm',
+    durationSec: 48.0,
+    defaultVolume: 0.25,
+    description:
+      'Dynamic 4-section 48.0s Dickensian Christmas score: Snowy Victorian dusk G-minor celesta & pizzicato waltz (0-16.5s), playful 120 BPM staccato bassoon/pizzicato comedy bounce (16.5-28.8s), warm shimmering concert harp & celesta hearth ignition swell (28.8-36.2s), and joyful G-major Christmas square waltz with sleigh-bell shimmer & resolving Gmaj9 theatrical finale chord (36.2-48.0s).',
+    themes: ['christmas', 'winter', 'cozy_village', 'hearth', 'celebration', 'classic'],
+    generatorModule: 'scripts/sfx/christmasHearthBgm.mjs',
+  },
+  {
+    id: 'classic-starter-cat-lullaby-bgm',
+    filename: 'classic-starter-cat-lullaby-bgm.wav',
+    src: '/audio/classic-starter-cat-lullaby-bgm.wav',
+    title: 'Classic Moonlit Garden Barcarolle — Pastoral Nocturnal Lullaby',
+    category: 'bgm',
+    durationSec: 30.0,
+    defaultVolume: 0.26,
+    description:
+      '5-section 30.0s 1970s animated-film G-major / E-minor 6/8 barcarolle nocturnal lullaby featuring pastoral solo wooden flute, curious tiptoeing pizzicato strings, lush muted orchestral string pads (Gmaj9, Em9, Cmaj7, D6), silver glockenspiel/wind-chime harp sparkles, and whisper-quiet night breeze: (1) Theatrical Iris Opening (0.0-3.2s), (2) Act I Lantern Terrace & Firefly Jar with 8.2s firefly swirl sparkle bloom (3.2-11.8s), (3) Act II Singing Wind-Chime Arbor lively 6/8 flute & bell-harp cascades (11.8-18.4s), (4) Act III Secret Moonlit Bench Glade romantic string pad & flowing barcarolle harp (18.4-27.0s), (5) Act IV Goodnight Under the Silver Moon ritardando Gmaj9 resolution fading cleanly 28.3-29.7s to silence (27.0-30.0s).',
+    themes: ['bedtime', 'lullaby', 'cat', 'garden', 'classic', 'moonlit', 'night', 'orchestral', 'dreamy'],
+    generatorModule: 'scripts/sfx/classicStarterCatLullabyBgm.mjs',
+  },
+  {
+    id: 'classic-starter-dog-bgm',
+    filename: 'classic-starter-dog-bgm.wav',
+    src: '/audio/classic-starter-dog-bgm.wav',
+    title: "Biscuit's Classic Storybook Adventure — 1970s Folk-Orchestral Score",
+    category: 'bgm',
+    durationSec: 44.0,
+    defaultVolume: 0.25,
+    description:
+      'Dynamic 3-section 44.0s 1970s folk-orchestral score: Sunny Backyard Morning 102 BPM G-major lute/flute/pizzicato (0-20.4s), Park Fetch Chase 138 BPM D-major to G-major whistle/pizzicato/snare-brush with 24.3s catch fanfare (20.4-32.6s), and Golden Afternoon 88 BPM harp & clarinet ritardando resolving cleanly on Gmaj9 (32.6-44.0s).',
+    themes: ['dog', 'pet', 'classic', 'storybook', 'backyard', 'park', 'fetch', 'sunny', 'folk', 'pastoral', 'summer'],
+    generatorModule: 'scripts/sfx/classicStarterDogBgm.mjs',
   },
 ] as const;

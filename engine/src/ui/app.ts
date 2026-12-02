@@ -6,6 +6,7 @@ import {
   RenderSceneOptions,
 } from '../engine/renderer';
 import type {
+  AnimationStyleId,
   CharacterState,
   SceneDefinition,
 } from '../engine/schema';
@@ -25,6 +26,11 @@ import { MOONLIT_GARDEN_SCENE } from '../scenes/moonlitGarden';
 import { STRAWBERRY_BEACH_BIRTHDAY_SCENE } from '../scenes/strawberryBeachBirthday';
 import { KNIGHT_DRAGON_QUEST_SCENE } from '../scenes/knightDragonQuest';
 import { STARTER_MOONLIT_CAT_SCENE } from '../scenes/starterMoonlitCat';
+import { CLASSIC_MOONLIT_CAT_SCENE } from '../scenes/classicMoonlitCat';
+import { CLASSIC_CHRISTMAS_HEARTH_SCENE } from '../scenes/classicChristmasHearth';
+import { CLASSIC_STARTER_MOONLIT_CAT_SCENE } from '../scenes/classicStarterMoonlitCat';
+import { CLASSIC_STARTER_BANDANA_DOG_SCENE } from '../scenes/classicStarterBandanaDog';
+import { CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE } from '../scenes/classicStarterKnightDragonHiccups';
 import { STARTER_BANDANA_DOG_SCENE } from '../scenes/starterBandanaDog';
 import { STARTER_KNIGHT_DRAGON_HICCUPS_SCENE } from '../scenes/starterKnightDragonHiccups';
 
@@ -47,6 +53,13 @@ export const SCENE_REGISTRY: Record<string, SceneDefinition> = {
   [KNIGHT_DRAGON_QUEST_SCENE.id]: KNIGHT_DRAGON_QUEST_SCENE,
   'dragon-quest': KNIGHT_DRAGON_QUEST_SCENE,
   [STARTER_MOONLIT_CAT_SCENE.id]: STARTER_MOONLIT_CAT_SCENE,
+  [CLASSIC_MOONLIT_CAT_SCENE.id]: CLASSIC_MOONLIT_CAT_SCENE,
+  [CLASSIC_CHRISTMAS_HEARTH_SCENE.id]: CLASSIC_CHRISTMAS_HEARTH_SCENE,
+  'christmas-hearth': CLASSIC_CHRISTMAS_HEARTH_SCENE,
+  [CLASSIC_STARTER_MOONLIT_CAT_SCENE.id]: CLASSIC_STARTER_MOONLIT_CAT_SCENE,
+  [CLASSIC_STARTER_BANDANA_DOG_SCENE.id]: CLASSIC_STARTER_BANDANA_DOG_SCENE,
+  [CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE.id]:
+    CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE,
   [STARTER_BANDANA_DOG_SCENE.id]: STARTER_BANDANA_DOG_SCENE,
   [STARTER_KNIGHT_DRAGON_HICCUPS_SCENE.id]: STARTER_KNIGHT_DRAGON_HICCUPS_SCENE,
 };
@@ -67,6 +80,11 @@ const SCENE_SWITCHER_ICONS: Record<string, string> = {
   [STRAWBERRY_BEACH_BIRTHDAY_SCENE.id]: '🏖️',
   [KNIGHT_DRAGON_QUEST_SCENE.id]: '🐉',
   [STARTER_MOONLIT_CAT_SCENE.id]: '🌙',
+  [CLASSIC_MOONLIT_CAT_SCENE.id]: '🎞️',
+  [CLASSIC_CHRISTMAS_HEARTH_SCENE.id]: '🎄',
+  [CLASSIC_STARTER_MOONLIT_CAT_SCENE.id]: '🐾',
+  [CLASSIC_STARTER_BANDANA_DOG_SCENE.id]: '🐕',
+  [CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE.id]: '⚔️',
   [STARTER_BANDANA_DOG_SCENE.id]: '🐕',
   [STARTER_KNIGHT_DRAGON_HICCUPS_SCENE.id]: '🔥',
 };
@@ -82,12 +100,40 @@ export function getUniqueRegisteredScenes(): SceneDefinition[] {
  * Returns the full storybook scenes displayed in the Studio Scene Switcher bar
  * (excluding legacy `?short_sample=1..3` prototype demos while automatically
  * including any custom scenes added to `SCENE_REGISTRY`).
+ *
+ * When `style` is provided:
+ * - `'crayon'` returns the Picture-Book Crayon starter scenes (for `/` root)
+ * - `'classic_cel'` returns Classic 1970s–80s Hand-Drawn Cel scenes (for `/classic/...`)
+ * When omitted, returns all non-legacy switcher scenes across both styles.
  */
-export function getSwitcherScenes(): SceneDefinition[] {
-  return getUniqueRegisteredScenes().filter(
+export function getSwitcherScenes(style?: AnimationStyleId): SceneDefinition[] {
+  const nonLegacy = getUniqueRegisteredScenes().filter(
     (scene) => !LEGACY_SHORT_SAMPLE_SCENE_IDS.has(scene.id)
   );
+  if (!style) return nonLegacy;
+  return nonLegacy.filter((scene) => (scene.artStyle ?? 'crayon') === style);
 }
+
+const CLASSIC_ROUTE_ALIASES: Record<string, SceneDefinition> = {
+  '': CLASSIC_MOONLIT_CAT_SCENE,
+  mochi: CLASSIC_MOONLIT_CAT_SCENE,
+  'moonlit-cat': CLASSIC_MOONLIT_CAT_SCENE,
+  'classic-moonlit-cat': CLASSIC_MOONLIT_CAT_SCENE,
+  'christmas-hearth': CLASSIC_CHRISTMAS_HEARTH_SCENE,
+  'classic-christmas-hearth': CLASSIC_CHRISTMAS_HEARTH_SCENE,
+  barnaby: CLASSIC_CHRISTMAS_HEARTH_SCENE,
+  'starter-moonlit-cat': CLASSIC_STARTER_MOONLIT_CAT_SCENE,
+  'classic-starter-moonlit-cat': CLASSIC_STARTER_MOONLIT_CAT_SCENE,
+  clover: CLASSIC_STARTER_MOONLIT_CAT_SCENE,
+  'starter-bandana-dog': CLASSIC_STARTER_BANDANA_DOG_SCENE,
+  'classic-starter-bandana-dog': CLASSIC_STARTER_BANDANA_DOG_SCENE,
+  'bandana-dog': CLASSIC_STARTER_BANDANA_DOG_SCENE,
+  biscuit: CLASSIC_STARTER_BANDANA_DOG_SCENE,
+  'starter-knight-dragon-hiccups': CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE,
+  'classic-starter-knight-dragon-hiccups':
+    CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE,
+  'knight-dragon-hiccups': CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE,
+};
 
 function formatSceneSwitcherLabel(scene: SceneDefinition): string {
   const icon = SCENE_SWITCHER_ICONS[scene.id] ?? '🎬';
@@ -97,6 +143,7 @@ function formatSceneSwitcherLabel(scene: SceneDefinition): string {
 export interface ParsedStudioParams {
   shortSample: ShortSampleId;
   scene: SceneDefinition;
+  artStyle: AnimationStyleId;
   footageId: string | null;
   loopBounds: { start: number; end: number } | null;
   initialTimeSec: number;
@@ -106,6 +153,8 @@ export interface ParsedStudioParams {
   vibrant: boolean;
   bookFrame: boolean;
   canonicalQuery: string;
+  canonicalPath: string;
+  isClassicRoute: boolean;
 }
 
 const FOOTAGE_ALIASES: Record<string, number> = {
@@ -131,11 +180,17 @@ const FOOTAGE_ALIASES: Record<string, number> = {
 };
 
 /**
- * Parses URL query parameters into a deterministic studio playback configuration.
+ * Parses URL query parameters and optional SPA pathname (`/` vs `/classic/...`) into a
+ * deterministic studio playback configuration.
+ *
+ * Supported routes:
+ *   `/` — Picture-Book Crayon Studio (default)
+ *   `/classic`, `/classic/mochi`, `/classic/<sceneId>` — Classic 1970s–80s Hand-Drawn Cel Studio
  *
  * Supported parameters:
  *   `?short_sample=1|2|3|birthday` — select built-in scene (legacy)
  *   `?scene=<id|key>` — select any scene from SCENE_REGISTRY by key or scene.id
+ *   `?style=crayon|classic_cel` — override animation rendering style
  *   `?footage=<act-id|alias>` — loop a single act
  *   `?vibrant=1|0` — enable/disable Vibrant Crayon Mode
  *   `?book_frame=1|0` — enable/disable Storybook Cover Opening & Ending/Credits Book-Frame
@@ -146,24 +201,46 @@ const FOOTAGE_ALIASES: Record<string, number> = {
  */
 export function parseStudioUrlParams(
   search: string,
-  fallbackScene?: SceneDefinition
+  fallbackScene?: SceneDefinition,
+  pathname = '/'
 ): ParsedStudioParams {
-  const params = new URLSearchParams(search.startsWith('?') ? search : `?${search}`);
+  const trimmedPath = pathname.trim();
+  const normalizedPathname =
+    trimmedPath.length > 0 ? trimmedPath.replace(/\/+$/, '') || '/' : '/';
+  const isClassicRoute =
+    normalizedPathname === '/classic' ||
+    normalizedPathname.startsWith('/classic/');
+  const rawClassicSlug = isClassicRoute
+    ? normalizedPathname === '/classic'
+      ? ''
+      : decodeURIComponent(normalizedPathname.slice('/classic/'.length)).trim()
+    : '';
+
+  const params = new URLSearchParams(
+    search.startsWith('?') ? search : `?${search}`
+  );
   const rawSample = params.get('short_sample')?.toLowerCase().trim() ?? null;
   const rawScene = params.get('scene')?.trim() ?? null;
   let shortSample: ShortSampleId = '1';
 
-  // ?scene=<id> takes priority over ?short_sample=
+  const lookupSceneByKeyOrId = (key: string): SceneDefinition | null => {
+    const byKey = SCENE_REGISTRY[key];
+    if (byKey) return byKey;
+    return getUniqueRegisteredScenes().find((s) => s.id === key) ?? null;
+  };
+
+  // ?scene=<id> takes priority over path slug & ?short_sample=
   let resolvedScene: SceneDefinition | null = null;
   if (rawScene) {
-    const byKey = SCENE_REGISTRY[rawScene];
-    if (byKey) {
-      resolvedScene = byKey;
-    } else {
-      // Also search by scene.id across all unique registry scenes
-      resolvedScene =
-        getUniqueRegisteredScenes().find((s) => s.id === rawScene) ?? null;
-    }
+    resolvedScene = lookupSceneByKeyOrId(rawScene);
+  }
+
+  if (!resolvedScene && isClassicRoute) {
+    const slugLower = rawClassicSlug.toLowerCase();
+    resolvedScene =
+      CLASSIC_ROUTE_ALIASES[slugLower] ??
+      (rawClassicSlug ? lookupSceneByKeyOrId(rawClassicSlug) : null) ??
+      CLASSIC_MOONLIT_CAT_SCENE;
   }
 
   if (!resolvedScene) {
@@ -187,22 +264,23 @@ export function parseStudioUrlParams(
       shortSample = '2';
     } else if (rawSample === '1') {
       shortSample = '1';
-    } else if (fallbackScene?.id === KNIGHT_DRAGON_QUEST_SCENE.id) {
-      shortSample = '6';
-    } else if (fallbackScene?.id === STRAWBERRY_BEACH_BIRTHDAY_SCENE.id) {
-      shortSample = '5';
-    } else if (fallbackScene?.id === CORNER_STORE_DAY_SCENE.id) {
-      shortSample = '4';
-    } else if (fallbackScene?.id === MEADOW_PARTY_SCENE.id) {
-      shortSample = '3';
-    } else if (fallbackScene?.id === MOONLIGHT_STORY_SCENE.id) {
-      shortSample = '2';
+    } else if (fallbackScene) {
+      if (fallbackScene.id === KNIGHT_DRAGON_QUEST_SCENE.id) shortSample = '6';
+      else if (fallbackScene.id === STRAWBERRY_BEACH_BIRTHDAY_SCENE.id)
+        shortSample = '5';
+      else if (fallbackScene.id === CORNER_STORE_DAY_SCENE.id) shortSample = '4';
+      else if (fallbackScene.id === MEADOW_PARTY_SCENE.id) shortSample = '3';
+      else if (fallbackScene.id === MOONLIGHT_STORY_SCENE.id) shortSample = '2';
+      resolvedScene = fallbackScene;
     }
-    resolvedScene = SCENE_REGISTRY[shortSample];
+    if (!resolvedScene) {
+      resolvedScene = SCENE_REGISTRY[shortSample];
+    }
   } else {
     // Map resolvedScene back to a shortSample id for canonical URL building
     if (resolvedScene.id === KNIGHT_DRAGON_QUEST_SCENE.id) shortSample = '6';
-    else if (resolvedScene.id === STRAWBERRY_BEACH_BIRTHDAY_SCENE.id) shortSample = '5';
+    else if (resolvedScene.id === STRAWBERRY_BEACH_BIRTHDAY_SCENE.id)
+      shortSample = '5';
     else if (resolvedScene.id === CORNER_STORE_DAY_SCENE.id) shortSample = '4';
     else if (resolvedScene.id === MEADOW_PARTY_SCENE.id) shortSample = '3';
     else if (resolvedScene.id === MOONLIGHT_STORY_SCENE.id) shortSample = '2';
@@ -244,7 +322,10 @@ export function parseStudioUrlParams(
     autoplay = true;
   } else if (rawAutoplay === '0' || rawAutoplay === 'false') {
     autoplay = false;
-  } else if (!hasExplicitT && (rawSample !== null || rawScene !== null || rawFootage !== null)) {
+  } else if (
+    !hasExplicitT &&
+    (rawSample !== null || rawScene !== null || rawFootage !== null)
+  ) {
     autoplay = true;
   }
 
@@ -256,6 +337,21 @@ export function parseStudioUrlParams(
   const rawResolution = params.get('resolution')?.toLowerCase().trim();
   const autoExportResolution: VideoExportResolution =
     rawResolution === '720p' ? '720p' : '1080p';
+
+  const rawStyle = params.get('style')?.toLowerCase().trim() ?? null;
+  const defaultStyleForRoute: AnimationStyleId = isClassicRoute
+    ? 'classic_cel'
+    : scene.artStyle ?? 'crayon';
+  let artStyle: AnimationStyleId = defaultStyleForRoute;
+  if (
+    rawStyle === 'classic_cel' ||
+    rawStyle === 'classic-cel' ||
+    rawStyle === 'cel'
+  ) {
+    artStyle = 'classic_cel';
+  } else if (rawStyle === 'crayon') {
+    artStyle = 'crayon';
+  }
 
   const rawVibrant = params.get('vibrant') ?? params.get('mode');
   let vibrant = Boolean(scene.vibrantMode);
@@ -275,7 +371,9 @@ export function parseStudioUrlParams(
 
   const rawBookFrame = params.get('book_frame') ?? params.get('bookFrame');
   let bookFrame =
-    scene.bookFrame === false
+    artStyle === 'classic_cel'
+      ? false
+      : scene.bookFrame === false
       ? false
       : typeof scene.bookFrame === 'object' && scene.bookFrame !== null
       ? scene.bookFrame.enabled ?? true
@@ -286,7 +384,35 @@ export function parseStudioUrlParams(
     bookFrame = false;
   }
 
-  const baseQuery = rawScene
+  const canonicalPath = isClassicRoute
+    ? scene.id === CLASSIC_MOONLIT_CAT_SCENE.id &&
+      (rawClassicSlug === '' || rawClassicSlug.toLowerCase() === 'mochi')
+      ? '/classic/mochi'
+      : scene.id === CLASSIC_CHRISTMAS_HEARTH_SCENE.id &&
+        (rawClassicSlug.toLowerCase() === 'christmas-hearth' ||
+          rawClassicSlug.toLowerCase() === 'barnaby')
+      ? '/classic/christmas-hearth'
+      : scene.id === CLASSIC_STARTER_MOONLIT_CAT_SCENE.id &&
+        (rawClassicSlug.toLowerCase() === 'starter-moonlit-cat' ||
+          rawClassicSlug.toLowerCase() === 'clover')
+      ? '/classic/starter-moonlit-cat'
+      : scene.id === CLASSIC_STARTER_BANDANA_DOG_SCENE.id &&
+        (rawClassicSlug.toLowerCase() === 'starter-bandana-dog' ||
+          rawClassicSlug.toLowerCase() === 'bandana-dog' ||
+          rawClassicSlug.toLowerCase() === 'biscuit')
+      ? '/classic/starter-bandana-dog'
+      : scene.id === CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE.id &&
+        (rawClassicSlug.toLowerCase() === 'starter-knight-dragon-hiccups' ||
+          rawClassicSlug.toLowerCase() === 'knight-dragon-hiccups')
+      ? '/classic/starter-knight-dragon-hiccups'
+      : `/classic/${encodeURIComponent(scene.id)}`
+    : '/';
+
+  const baseQuery = isClassicRoute
+    ? footageId
+      ? `${canonicalPath}?footage=${footageId}`
+      : canonicalPath
+    : rawScene
     ? `?scene=${encodeURIComponent(rawScene)}`
     : rawSample
     ? footageId
@@ -295,14 +421,19 @@ export function parseStudioUrlParams(
     : footageId
     ? `?scene=${encodeURIComponent(scene.id)}&footage=${footageId}`
     : `?scene=${encodeURIComponent(scene.id)}`;
-  const canonicalQuery =
-    rawVibrant !== null && !scene.vibrantMode
+  let canonicalQuery =
+    rawVibrant !== null && !scene.vibrantMode && !isClassicRoute
       ? `${baseQuery}&vibrant=${vibrant ? '1' : '0'}`
       : baseQuery;
+  if (rawStyle !== null && artStyle !== defaultStyleForRoute) {
+    const sep = canonicalQuery.includes('?') ? '&' : '?';
+    canonicalQuery = `${canonicalQuery}${sep}style=${artStyle}`;
+  }
 
   return {
     shortSample,
     scene,
+    artStyle,
     footageId,
     loopBounds,
     initialTimeSec,
@@ -312,6 +443,8 @@ export function parseStudioUrlParams(
     vibrant,
     bookFrame,
     canonicalQuery,
+    canonicalPath,
+    isClassicRoute,
   };
 }
 
@@ -946,6 +1079,7 @@ export interface StorybookStudioController {
   pause: () => void;
   seek: (timeSec: number) => void;
   applyUrlQuery: (query: string) => void;
+  applyRoute: (href: string, pushHistory?: boolean) => void;
   setOptions: (opts: Partial<RenderSceneOptions>) => void;
   getState: () => {
     shortSample: ShortSampleId;
@@ -953,13 +1087,14 @@ export interface StorybookStudioController {
     currentTimeSec: number;
     isPlaying: boolean;
     fps: number;
+    routePath: string;
     options: RenderSceneOptions;
   };
   destroy: () => void;
 }
 
 /**
- * Mounts the interactive Picture-Book Crayon Video Engine Studio into `container`.
+ * Mounts the interactive Picture-Book Crayon & Classic Cel Video Engine Studio into `container`.
  */
 export function mountStorybookStudio(
   container: HTMLElement,
@@ -967,22 +1102,87 @@ export function mountStorybookStudio(
 ): StorybookStudioController {
   const initialSearch =
     typeof window !== 'undefined' ? window.location.search : '';
-  let studioConfig = parseStudioUrlParams(initialSearch, initialScene);
+  const initialPathname =
+    typeof window !== 'undefined' ? window.location.pathname : '/';
+  let studioConfig = parseStudioUrlParams(
+    initialSearch,
+    initialScene,
+    initialPathname
+  );
 
   let activeScene: SceneDefinition = studioConfig.scene;
   let currentTimeSec = studioConfig.initialTimeSec;
   let loopBounds = studioConfig.loopBounds;
   let isPlaying = false;
-  let activeFps: number = activeScene.fps ?? TOKENS.timing.fps;
+  let activeFps: number =
+    activeScene.fps ??
+    (studioConfig.artStyle === 'classic_cel'
+      ? TOKENS.classicCel.timing.fps
+      : TOKENS.timing.fps);
   let rafId: number | null = null;
   let lastPerfTime = 0;
   let lastRenderedKey = '';
   let prevQuantizedTime = -1;
 
+  const headerIconForStyle = (style: AnimationStyleId): string =>
+    style === 'classic_cel' ? '🎞️' : '🖍️';
+
+  const sceneRouteHref = (
+    scene: SceneDefinition,
+    isClassicMode: boolean
+  ): string => {
+    if (isClassicMode) {
+      if (scene.id === CLASSIC_MOONLIT_CAT_SCENE.id) return '/classic/mochi';
+      if (scene.id === CLASSIC_CHRISTMAS_HEARTH_SCENE.id)
+        return '/classic/christmas-hearth';
+      if (scene.id === CLASSIC_STARTER_MOONLIT_CAT_SCENE.id)
+        return '/classic/starter-moonlit-cat';
+      if (scene.id === CLASSIC_STARTER_BANDANA_DOG_SCENE.id)
+        return '/classic/starter-bandana-dog';
+      if (scene.id === CLASSIC_STARTER_KNIGHT_DRAGON_HICCUPS_SCENE.id)
+        return '/classic/starter-knight-dragon-hiccups';
+      return `/classic/${encodeURIComponent(scene.id)}`;
+    }
+    return `?scene=${encodeURIComponent(scene.id)}`;
+  };
+
+  const buildSceneSwitcherInnerHtml = (isClassicMode: boolean): string => {
+    const styleKey: AnimationStyleId = isClassicMode ? 'classic_cel' : 'crayon';
+    const label = isClassicMode ? '🎞️ Classic Scenes:' : '🎬 Scenes:';
+    return `
+          <span class="preset-label">${label}</span>
+          ${getSwitcherScenes(styleKey)
+            .map((scene) => {
+              const href = sceneRouteHref(scene, isClassicMode);
+              return `<a href="${href}" class="btn btn-sm" data-url-query="${href}" data-scene-id="${scene.id}" title="${href}">${formatSceneSwitcherLabel(scene)}</a>`;
+            })
+            .join('\n          ')}
+    `;
+  };
+
+  const inspectorStackCopy = (style: AnimationStyleId) =>
+    style === 'classic_cel'
+      ? {
+          title: '🎞️ 1970s–80s Cel & 35mm Film Stack',
+          layer1: 'Layer 1A/1B: Painted Gouache Board & Flat Acetate Cels',
+          layer2: 'Layer 2: #xerox-ink Electrostatic Graphite Filter',
+          layer3: 'Layer 3: 35mm Celluloid Film Grain & Vignette',
+        }
+      : {
+          title: '🎨 Mandatory 3-Layer Stack & Vibrant Mode',
+          layer1: 'Layer 1: Base Cutouts & Warm Paper (#F4EFE6)',
+          layer2: 'Layer 2: #crayon-stroke Line-Boil Filter',
+          layer3: 'Layer 3: Cold-Press Paper Multiply & Flecks',
+        };
+
+  const initialStackCopy = inspectorStackCopy(studioConfig.artStyle);
+
   const renderOptions: RenderSceneOptions = {
+    artStyle: studioConfig.artStyle,
+    fps: activeFps,
     enableCrayonFilter: true,
     enablePaperTexture: true,
-    enableProgressiveFill: true,
+    enableProgressiveFill: studioConfig.artStyle !== 'classic_cel',
     vibrant: studioConfig.vibrant,
     enableBookFrame: studioConfig.bookFrame,
     overrideFillProgress: undefined,
@@ -994,10 +1194,10 @@ export function mountStorybookStudio(
   const soundEngine = new PictureBookSoundEngine({ muted: false });
 
   container.innerHTML = `
-    <div class="studio-shell">
+    <div class="studio-shell" id="studio-shell" data-studio-theme="${studioConfig.artStyle}">
       <header class="studio-header">
         <div class="studio-title-group">
-          <h1 id="header-scene-title">🖍️ ${activeScene.title}</h1>
+          <h1 id="header-scene-title">${headerIconForStyle(studioConfig.artStyle)} ${activeScene.title}</h1>
           <p id="header-scene-subtitle">${activeScene.subtitle ?? ''}</p>
         </div>
         <div class="telemetry-badges">
@@ -1006,27 +1206,26 @@ export function mountStorybookStudio(
           <span class="badge" id="badge-act">Act I</span>
           <span class="badge" id="badge-frame">Frame #0</span>
           <span class="badge" id="badge-seed">Boil Seed #1</span>
-          <span class="badge" id="badge-fps">6 FPS Stepped</span>
+          <span class="badge" id="badge-fps">${activeFps} FPS Stepped</span>
         </div>
       </header>
 
-      <!-- Scene Switcher Bar -->
-      <nav class="panel-card" style="margin-bottom: 16px; padding: 10px 14px;" aria-label="Scene Switcher">
+      <!-- Style Studio & Scene Switcher Bar -->
+      <nav class="panel-card studio-nav-bar" style="margin-bottom: 16px; padding: 10px 14px;" aria-label="Scene Switcher">
         <div class="preset-row" id="url-switcher-row">
-          <span class="preset-label">🎬 Scenes:</span>
-          ${getSwitcherScenes()
-            .map((scene) => {
-              const query = `?scene=${encodeURIComponent(scene.id)}`;
-              return `<a href="${query}" class="btn btn-sm" data-url-query="${query}" data-scene-id="${scene.id}" title="${query}">${formatSceneSwitcherLabel(scene)}</a>`;
-            })
-            .join('\n          ')}
+          ${buildSceneSwitcherInnerHtml(studioConfig.isClassicRoute)}
+        </div>
+        <div class="style-switcher-group" id="style-switcher-row" aria-label="Studio Style Switcher">
+          <span class="preset-label">Studio:</span>
+          <a href="/" class="btn btn-sm style-switch-btn" data-route-href="/" data-style-route="crayon" title="Picture-Book Crayon Studio (/)">🖍️ Picture Book (/)</a>
+          <a href="/classic/mochi" class="btn btn-sm style-switch-btn" data-route-href="/classic/mochi" data-style-route="classic_cel" title="Classic 1970s–80s Hand-Drawn Cel Studio (/classic/mochi)">🎞️ Classic Cel (/classic/mochi)</a>
         </div>
       </nav>
 
       <div class="studio-grid">
         <!-- Left Main Stage & Transport -->
         <section class="panel-card">
-          <div class="storybook-stage" id="storybook-stage"></div>
+          <div class="storybook-stage" id="storybook-stage" data-art-style="${studioConfig.artStyle}"></div>
 
           <div class="caption-banner">
             <div class="caption-act" id="caption-act-title"></div>
@@ -1048,7 +1247,7 @@ export function mountStorybookStudio(
               />
               <span class="time-readout" id="time-readout">0.0s / ${activeScene.durationSec}.0s</span>
             </div>
-            <button class="btn" id="btn-fps" type="button">6 FPS</button>
+            <button class="btn" id="btn-fps" type="button">${activeFps} FPS</button>
             <button class="btn" id="btn-mute" type="button">🔊 Sound On</button>
             <button class="btn" id="btn-fullscreen" type="button" title="Toggle 16:9 Fullscreen Stage">⛶ 16:9 Fullscreen</button>
           </div>
@@ -1072,33 +1271,33 @@ export function mountStorybookStudio(
         <!-- Right Sidebar: 3-Layer Stack & Stop-Motion Fill Inspector -->
         <aside class="panel-card">
           <div class="inspector-section">
-            <h2>🎨 Mandatory 3-Layer Stack & Vibrant Mode</h2>
+            <h2 id="inspector-stack-title">${initialStackCopy.title}</h2>
             <div class="control-row">
               <label>
                 <input type="checkbox" checked disabled />
-                Layer 1: Base Cutouts & Warm Paper (#F4EFE6)
+                <span id="label-layer-1">${initialStackCopy.layer1}</span>
               </label>
             </div>
             <div class="control-row">
               <label>
                 <input type="checkbox" id="chk-crayon-filter" checked />
-                Layer 2: #crayon-stroke Line-Boil Filter
+                <span id="label-layer-2">${initialStackCopy.layer2}</span>
               </label>
             </div>
             <div class="control-row">
               <label>
                 <input type="checkbox" id="chk-paper-texture" checked />
-                Layer 3: Cold-Press Paper Multiply & Flecks
+                <span id="label-layer-3">${initialStackCopy.layer3}</span>
               </label>
             </div>
-            <div class="control-row" style="margin-top: 6px; padding-top: 6px; border-top: 1.5px dashed var(--paper-deep);">
-              <label style="font-weight: 700; color: var(--terracotta-roof);">
+            <div class="control-row control-row-divider">
+              <label class="control-label-accent">
                 <input type="checkbox" id="chk-vibrant-mode" ${renderOptions.vibrant ? 'checked' : ''} />
                 🌈 Vibrant Crayon Mode (#vibrant-grade)
               </label>
             </div>
             <div class="control-row">
-              <label style="font-weight: 700; color: var(--charcoal-outline);">
+              <label class="control-label-strong">
                 <input type="checkbox" id="chk-book-frame" ${renderOptions.enableBookFrame !== false ? 'checked' : ''} />
                 📖 Book Cover & Credits (Opening/Ending)
               </label>
@@ -1109,7 +1308,7 @@ export function mountStorybookStudio(
             <h2>🖌️ Stop-Motion Coloring Fill</h2>
             <div class="control-row">
               <label>
-                <input type="checkbox" id="chk-progressive-fill" checked />
+                <input type="checkbox" id="chk-progressive-fill" ${renderOptions.enableProgressiveFill !== false ? 'checked' : ''} />
                 Enable Stepped Stop-Motion Fill Masks
               </label>
             </div>
@@ -1164,6 +1363,9 @@ export function mountStorybookStudio(
     </div>
   `;
 
+  const studioShellEl = container.querySelector<HTMLElement>('#studio-shell')!;
+  const urlSwitcherRowEl =
+    container.querySelector<HTMLElement>('#url-switcher-row')!;
   const headerTitleEl =
     container.querySelector<HTMLElement>('#header-scene-title')!;
   const headerSubtitleEl = container.querySelector<HTMLElement>(
@@ -1205,6 +1407,12 @@ export function mountStorybookStudio(
     container.querySelector<HTMLElement>('#act-buttons-row')!;
   const chkCrayonFilter =
     container.querySelector<HTMLInputElement>('#chk-crayon-filter')!;
+  const inspectorStackTitleEl = container.querySelector<HTMLElement>(
+    '#inspector-stack-title'
+  )!;
+  const labelLayer1El = container.querySelector<HTMLElement>('#label-layer-1')!;
+  const labelLayer2El = container.querySelector<HTMLElement>('#label-layer-2')!;
+  const labelLayer3El = container.querySelector<HTMLElement>('#label-layer-3')!;
   const chkPaperTexture =
     container.querySelector<HTMLInputElement>('#chk-paper-texture')!;
   const chkVibrantMode =
@@ -1249,6 +1457,10 @@ export function mountStorybookStudio(
   }
 
   function updateUrlSwitcherHighlight(): void {
+    const activeStyleRoute: AnimationStyleId =
+      studioConfig.isClassicRoute || studioConfig.artStyle === 'classic_cel'
+        ? 'classic_cel'
+        : 'crayon';
     container
       .querySelectorAll<HTMLAnchorElement>('[data-url-query]')
       .forEach((link) => {
@@ -1256,6 +1468,31 @@ export function mountStorybookStudio(
           'btn-active',
           link.dataset.sceneId === activeScene.id
         );
+      });
+    container
+      .querySelectorAll<HTMLAnchorElement>('[data-style-route]')
+      .forEach((link) => {
+        link.classList.toggle(
+          'btn-active',
+          link.dataset.styleRoute === activeStyleRoute
+        );
+      });
+  }
+
+  function renderSceneSwitcherLinks(): void {
+    urlSwitcherRowEl.innerHTML = buildSceneSwitcherInnerHtml(
+      studioConfig.isClassicRoute
+    );
+    urlSwitcherRowEl
+      .querySelectorAll<HTMLAnchorElement>('[data-url-query]')
+      .forEach((link) => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const href =
+            link.dataset.urlQuery ??
+            sceneRouteHref(activeScene, studioConfig.isClassicRoute);
+          applyRoute(href, studioConfig.isClassicRoute);
+        });
       });
   }
 
@@ -1305,8 +1542,13 @@ export function mountStorybookStudio(
       activeFps,
       activeScene.durationSec
     );
+    const activeArtStyle: AnimationStyleId =
+      renderOptions.artStyle ?? activeScene.artStyle ?? 'crayon';
+    renderOptions.fps = activeFps;
+
     const renderKey = [
       activeScene.id,
+      activeArtStyle,
       clock.frameIndex,
       activeFps,
       renderOptions.enableCrayonFilter,
@@ -1320,13 +1562,14 @@ export function mountStorybookStudio(
     scrubberEl.max = String(activeScene.durationSec);
     scrubberEl.value = currentTimeSec.toFixed(2);
     timeReadoutEl.textContent = `${clock.quantizedTimeSec.toFixed(1)}s / ${activeScene.durationSec.toFixed(1)}s`;
+    stageEl.dataset.artStyle = activeArtStyle;
 
     if (!force && renderKey === lastRenderedKey) {
       return;
     }
     lastRenderedKey = renderKey;
 
-    const { svg, frame, bookFrame } = evaluateAndRenderScene(
+    const { svg, frame, bookFrame, theatricalFrame } = evaluateAndRenderScene(
       activeScene,
       currentTimeSec,
       renderOptions
@@ -1379,9 +1622,15 @@ export function mountStorybookStudio(
     const cakeState = frame.nodes['birthday-cake'];
 
     const rows: string[] = [
-      `<div>• <b>color-mode</b>: ${renderOptions.vibrant ? '🌈 vibrant (#vibrant-grade)' : 'classic watercolor paper'}</div>`,
+      `<div>• <b>art-style</b>: ${activeArtStyle === 'classic_cel' ? '🎞️ classic_cel (Xerox ink + gouache)' : '🖍️ crayon (picture-book stop-motion)'}</div>`,
+      `<div>• <b>color-mode</b>: ${activeArtStyle === 'classic_cel' ? '35mm cel grade (#cel-grade)' : renderOptions.vibrant ? '🌈 vibrant (#vibrant-grade)' : 'classic watercolor paper'}</div>`,
       `<div>• <b>book-frame</b>: ${bookFrame.enabled ? `📖 ${bookFrame.phase} (scale=${bookFrame.bookScale}, color=${Math.round(bookFrame.colorFillMultiplier * 100)}%)` : 'disabled'}</div>`,
     ];
+    if (theatricalFrame?.enabled) {
+      rows.push(
+        `<div>• <b>theatrical-frame</b>: 🎞️ ${theatricalFrame.phase} (${theatricalFrame.mode}, iris=${Math.round(theatricalFrame.irisProgress * 100)}%)</div>`
+      );
+    }
     if (strawberryState) {
       rows.push(
         `<div>• <b>birthday-strawberry</b>: state="${strawberryState.state}" | floatie=${strawberryState.wearingFloatie ? 'on 🦆' : 'off'} @ (${strawberryState.x}, ${strawberryState.y})</div>`
@@ -1534,26 +1783,75 @@ export function mountStorybookStudio(
     }
   }
 
-  function applyUrlQuery(query: string): void {
+  function applyRoute(href: string, pushHistory = true): void {
     pause();
-    studioConfig = parseStudioUrlParams(query, initialScene);
+    const trimmed = href.trim();
+    let nextPathname = '/';
+    let nextSearch = '';
+    if (trimmed.startsWith('?')) {
+      nextPathname = '/';
+      nextSearch = trimmed;
+    } else if (trimmed.length > 0) {
+      const qIdx = trimmed.indexOf('?');
+      if (qIdx >= 0) {
+        nextPathname = trimmed.slice(0, qIdx) || '/';
+        nextSearch = trimmed.slice(qIdx);
+      } else {
+        nextPathname = trimmed;
+        nextSearch = '';
+      }
+    }
+
+    const prevPath = studioConfig.canonicalPath;
+    studioConfig = parseStudioUrlParams(nextSearch, initialScene, nextPathname);
     activeScene = studioConfig.scene;
     loopBounds = studioConfig.loopBounds;
     currentTimeSec = studioConfig.initialTimeSec;
     prevQuantizedTime = -1;
+    activeFps =
+      activeScene.fps ??
+      (studioConfig.artStyle === 'classic_cel'
+        ? TOKENS.classicCel.timing.fps
+        : TOKENS.timing.fps);
+    renderOptions.artStyle = studioConfig.artStyle;
+    renderOptions.fps = activeFps;
+    renderOptions.enableProgressiveFill =
+      studioConfig.artStyle !== 'classic_cel';
     renderOptions.vibrant = studioConfig.vibrant;
     renderOptions.enableBookFrame = studioConfig.bookFrame;
+    chkProgressiveFill.checked = renderOptions.enableProgressiveFill;
     chkVibrantMode.checked = studioConfig.vibrant;
     chkBookFrame.checked = studioConfig.bookFrame;
+    btnFps.textContent = `${activeFps} FPS`;
 
-    headerTitleEl.textContent = `🖍️ ${activeScene.title}`;
+    headerTitleEl.textContent = `${headerIconForStyle(studioConfig.artStyle)} ${activeScene.title}`;
     headerSubtitleEl.textContent = activeScene.subtitle ?? '';
+    studioShellEl.dataset.studioTheme = studioConfig.artStyle;
+    stageEl.dataset.artStyle = studioConfig.artStyle;
+    const stackCopy = inspectorStackCopy(studioConfig.artStyle);
+    inspectorStackTitleEl.textContent = stackCopy.title;
+    labelLayer1El.textContent = stackCopy.layer1;
+    labelLayer2El.textContent = stackCopy.layer2;
+    labelLayer3El.textContent = stackCopy.layer3;
+    renderSceneSwitcherLinks();
     renderActButtons();
     updateUrlSwitcherHighlight();
     void soundEngine.preloadClips(activeScene.audioClips);
 
-    if (typeof window !== 'undefined' && window.history?.replaceState) {
-      window.history.replaceState(null, '', query);
+    if (typeof window !== 'undefined' && window.history) {
+      const targetUrl =
+        nextPathname === '/' && nextSearch
+          ? `/${nextSearch}`
+          : `${nextPathname}${nextSearch}`;
+      if (
+        pushHistory &&
+        nextPathname !== prevPath &&
+        typeof window.history.pushState === 'function'
+      ) {
+        window.history.pushState(null, '', targetUrl);
+      } else if (typeof window.history.replaceState === 'function') {
+        window.history.replaceState(null, '', targetUrl);
+      }
     }
 
     updateStage(true);
@@ -1566,6 +1864,16 @@ export function mountStorybookStudio(
       }, 500);
     }
   }
+
+  function applyUrlQuery(query: string): void {
+    applyRoute(query, false);
+  }
+
+  const handlePopState = () => {
+    if (typeof window === 'undefined') return;
+    const href = `${window.location.pathname || '/'}${window.location.search || ''}`;
+    applyRoute(href, false);
+  };
 
   const handleAudioUnlockGesture = () => {
     if (!soundEngine.isContextSuspended()) return;
@@ -1585,18 +1893,20 @@ export function mountStorybookStudio(
     window.addEventListener('keydown', handleAudioUnlockGesture, {
       passive: true,
     });
+    window.addEventListener('popstate', handlePopState);
   }
 
   container
-    .querySelectorAll<HTMLAnchorElement>('[data-url-query]')
+    .querySelectorAll<HTMLAnchorElement>('[data-route-href]')
     .forEach((link) => {
       link.addEventListener('click', (e) => {
         e.preventDefault();
-        const q =
-          link.dataset.urlQuery ?? `?scene=${encodeURIComponent(activeScene.id)}`;
-        applyUrlQuery(q);
+        const href = link.dataset.routeHref ?? '/';
+        applyRoute(href, true);
       });
     });
+
+  renderSceneSwitcherLinks();
 
   btnPlayPause.addEventListener('click', () => {
     if (isPlaying) pause();
@@ -1613,8 +1923,11 @@ export function mountStorybookStudio(
     seek(parseFloat(scrubberEl.value));
   });
 
+  const FPS_CYCLE = [6, 8, 12, 24] as const;
   btnFps.addEventListener('click', () => {
-    activeFps = activeFps === 6 ? 8 : 6;
+    const idx = FPS_CYCLE.indexOf(activeFps as (typeof FPS_CYCLE)[number]);
+    activeFps = FPS_CYCLE[(idx + 1) % FPS_CYCLE.length];
+    renderOptions.fps = activeFps;
     btnFps.textContent = `${activeFps} FPS`;
     updateStage(true);
   });
@@ -1868,6 +2181,7 @@ export function mountStorybookStudio(
     pause,
     seek,
     applyUrlQuery,
+    applyRoute,
     setOptions: (opts) => {
       Object.assign(renderOptions, opts);
       updateStage(true);
@@ -1878,6 +2192,7 @@ export function mountStorybookStudio(
       currentTimeSec,
       isPlaying,
       fps: activeFps,
+      routePath: studioConfig.canonicalPath,
       options: { ...renderOptions },
     }),
     destroy: () => {
@@ -1887,6 +2202,7 @@ export function mountStorybookStudio(
       ) {
         window.removeEventListener('pointerdown', handleAudioUnlockGesture);
         window.removeEventListener('keydown', handleAudioUnlockGesture);
+        window.removeEventListener('popstate', handlePopState);
       }
       pause();
       soundEngine.dispose();
